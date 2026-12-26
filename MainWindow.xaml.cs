@@ -49,8 +49,8 @@ namespace ViscaUI {
 		readonly static Dictionary<CommandType, byte> cmdByteMap = new() {
 			{ CommandType.None, 0x00 },
 			{ CommandType.BDC_AddressSet, 0x00 },
-			{ CommandType.BDC_IFClear, 0x00 },
-			{ CommandType.CMD_IFClear, 0x00 },
+			{ CommandType.BDC_IFClear, 0x01 },
+			{ CommandType.CMD_IFClear, 0x01 },
 			{ CommandType.CMD_Power, 0x00 },
 			{ CommandType.CMD_PanTilt, 0x01 },
 			{ CommandType.CMD_PanTiltRel, 0x03 },
@@ -189,6 +189,7 @@ namespace ViscaUI {
 
 		#region Constants
 		const int addressBase = 0x80;
+		const byte ifClearCmd = 0x00;
 		const byte normCmd = 0x04;
 		const byte panTiltCmd = 0x06;
 
@@ -299,6 +300,10 @@ namespace ViscaUI {
 			debugOn = Config.Debug;
 
 			DFO("start");
+			string lfp = SimpleLogger.LogFilePath;
+			DFO(lfp[..75]);
+			DFO(lfp[76..]);
+
 
 			presetButtons = [p1Btn, p2Btn, p3Btn, p4Btn, p5Btn, p6Btn];
 			presetTexts = [p1TextBox, p2TextBox, p3TextBox, p4TextBox, p5TextBox, p6TextBox];
@@ -448,18 +453,20 @@ namespace ViscaUI {
 					msgData.Add(0x88);
 					break;
 				case MessageType.MSG_Command:
-					msgData.Add(GetAddressByte());
+					msgData.Add(msg.address);
 					msgData.Add(0x01);
 					if ((msg.cmdType == CommandType.CMD_PanTilt) 
 							|| (msg.cmdType == CommandType.CMD_PanTiltRel) 
 							|| (msg.cmdType == CommandType.CMD_PanTiltHome)) {
 						typeByte = panTiltCmd;
+					} else if (msg.cmdType == CommandType.CMD_IFClear) {
+						typeByte = ifClearCmd;
 					}
 					msgData.Add(typeByte);
 					msgData.Add(cmdByteMap[msg.cmdType]);
 					break;
 				case MessageType.MSG_Inquiry:
-					msgData.Add(GetAddressByte());
+					msgData.Add(msg.address);
 					msgData.Add(0x09);
 					if (msg.cmdType == CommandType.INQ_DeviceType) {
 						typeByte = 0x00;
@@ -482,6 +489,13 @@ namespace ViscaUI {
 			string info = msg.cmdType.ToString() + (msg.comment.Length > 0 ? (", " + msg.comment) : "");
 			DFO($"SND: {info,-25} - {DataToHex(ary)}");
 			lastSend = DateTime.Now;
+			// remove any existing timer
+			if (receiveTimer is not null) {
+				receiveTimer.Stop();
+				receiveTimer.Dispose();
+				receiveTimer = null;
+			}
+			// start a new timer to wait for response
 			receiveTimer = new System.Timers.Timer(3000) { Enabled = true };
 			receiveTimer.Elapsed += ReceiveTimer_Tick;
 		}
@@ -1526,5 +1540,10 @@ namespace ViscaUI {
 		}
 
 		#endregion
+
+		private void IF_ClearClick(object sender, RoutedEventArgs e) {
+			byte[] d = [];
+			SendCommand(CommandType.CMD_IFClear, d, "IF Clear	");
+		}
 	}
 }

@@ -352,6 +352,9 @@
 					</ListBox>
 				</StackPanel>
 				<StackPanel Grid.Column="1" BorderThickness="2" BorderBrush="Azure" Margin="0" Height="320">
+					<Button x:Name="ifClearBtn" Click="IF_ClearClick" Content="IF Clear" Background="Azure" Foreground="Black"
+										  HorizontalAlignment="Left" Width="40" Margin="5,5,5,0" Padding="4" Grid.Column="0" VerticalAlignment="Top">
+					</Button>
 				</StackPanel>
 			</Grid>
 		</Grid>

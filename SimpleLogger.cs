@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace ViscaUI {
 	public static class SimpleLogger {
 		private readonly static string appDataPath = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
-		private static string LogFilePath = Path.Combine(appDataPath, "Visca-01.log");
+		public static string LogFilePath = Path.Combine(appDataPath, "Visca-01.log");
 		private static bool initialized = false;
 		private static bool logExists = false;
 		private static readonly Queue<string> waitingMsg = new();
@@ -27,8 +27,8 @@ namespace ViscaUI {
 						DateTime created = File.GetCreationTime(file);
 						DateTime modified = File.GetLastWriteTime(file);
 						DateTime accessed = File.GetLastAccessTime(file);
-						if (created > newestDate) {
-							newestDate = created;
+						if (modified > newestDate) {
+							newestDate = modified;
 							logNo = n + 1;
 						}
 					}
